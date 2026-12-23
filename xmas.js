@@ -23,6 +23,51 @@ window.XMAS = (() => {
   // chỗ treo trên cây (toạ độ trong khung 300×460), treo theo thứ tự này
   const SLOTS = [[150,82],[127,120],[173,120],[110,166],[188,168],[150,158],[96,206],[204,206],[150,200],[112,250],[188,250],[150,244],[88,292],[212,292],[130,290],[170,290]];
   const TRAY = (i, n) => { const row = i < 6 ? 0 : 1, inRow = row ? n - 6 : Math.min(n, 6), k = row ? i - 6 : i; return [150 + (k - (inRow - 1) / 2) * 46, row ? 438 : 390]; };
+  /* ---------- nhạc nền: "Jingle Bells" (James Lord Pierpont, 1857, phạm vi công cộng)
+     phối kiểu hộp nhạc + chuông xe tuần lộc, tạo ngay trong trình duyệt, không cần file mp3 ---------- */
+  const Music = (() => {
+    let ctx, out, timer, on = false, u = 0, next = 0, noise;
+    const N = m => 440 * Math.pow(2, (m - 69) / 12);
+    const C = 60, D = 62, E = 64, F = 65, G = 67;
+    // [nốt, độ dài tính theo móc đơn]; 16 ô nhịp × 8 móc đơn
+    const MEL = [[E,2],[E,2],[E,4],[E,2],[E,2],[E,4],[E,2],[G,2],[C,3],[D,1],[E,8],
+      [F,2],[F,2],[F,3],[F,1],[F,2],[E,2],[E,2],[E,1],[E,1],[E,2],[D,2],[D,2],[E,2],[D,4],[G,4],
+      [E,2],[E,2],[E,4],[E,2],[E,2],[E,4],[E,2],[G,2],[C,3],[D,1],[E,8],
+      [F,2],[F,2],[F,3],[F,1],[F,2],[E,2],[E,2],[E,1],[E,1],[G,2],[G,2],[F,2],[D,2],[C,8]];
+    const ROOTS = [48,48,48,48,53,48,50,43,48,48,48,48,53,48,43,48];
+    const THIRD = [4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4];
+    const starts = []; { let t = 0; MEL.forEach(([n, d]) => { starts[t] = [n, d]; t += d; }); }
+    const UNIT = .25, LEN = 128;
+    function tone(f, t, g, d, type = 'sine', harm = .18){
+      const o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; o.frequency.value = f; o.connect(v); v.connect(out);
+      v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .008); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.start(t); o.stop(t + d + .05);
+      if(harm){ const o2 = ctx.createOscillator(), v2 = ctx.createGain(); o2.frequency.value = f * 4; o2.connect(v2); v2.connect(out);
+        v2.gain.setValueAtTime(0, t); v2.gain.linearRampToValueAtTime(g * harm, t + .005); v2.gain.exponentialRampToValueAtTime(.0001, t + d * .35); o2.start(t); o2.stop(t + d); }
+    }
+    function bell(t, g){ const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain(); s.buffer = noise; f.type = 'highpass'; f.frequency.value = 7000;
+      s.connect(f); f.connect(v); v.connect(out); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0001, t + .09); s.start(t); s.stop(t + .1); }
+    function tick(){
+      while(next < ctx.currentTime + .5){
+        const k = u % LEN, bar = k >> 3, beat = k % 8, loop = Math.floor(u / LEN);
+        const n = starts[k]; if(n) tone(N(n[0] + 12 + (loop % 2 ? 12 : 0)), next, loop % 2 ? .07 : .1, Math.max(.6, n[1] * UNIT * 1.6), 'triangle');
+        if(beat === 0 || beat === 4){ const r = ROOTS[bar]; tone(N(r + (beat ? 7 : 0)), next, .07, .5, 'sine', 0); }
+        if(beat === 2 || beat === 6){ const r = ROOTS[bar] + 12; [0, THIRD[bar], 7].forEach(iv => tone(N(r + iv), next, .022, .3, 'sine', 0)); }
+        bell(next, beat % 2 ? .012 : .03);
+        u++; next += UNIT;
+      }
+    }
+    return {
+      start(){ try{
+        if(!ctx){ ctx = new (window.AudioContext || window.webkitAudioContext)(); const master = ctx.createGain(); master.gain.value = .8;
+          const dl = ctx.createDelay(), fb = ctx.createGain(), lp = ctx.createBiquadFilter(); dl.delayTime.value = .28; fb.gain.value = .25; lp.frequency.value = 3000;
+          out = ctx.createGain(); out.connect(master); out.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(master); master.connect(ctx.destination);
+          noise = ctx.createBuffer(1, ctx.sampleRate * .2, ctx.sampleRate); const ch = noise.getChannelData(0); for(let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+        ctx.resume(); if(on) return; u = 0; next = ctx.currentTime + .15; clearInterval(timer); timer = setInterval(tick, 100); on = true; }catch(e){} },
+      stop(){ clearInterval(timer); on = false; try{ ctx && ctx.suspend(); }catch(e){} },
+      get on(){ return on; }
+    };
+  })();
+
   const isThinh = () => S.nick === 'Thịnh';
   const isDuyen = () => S.nick === 'Duyên';
   const unlocked = c => new Date(c.unlock_at).getTime() <= Date.now();
@@ -113,26 +158,35 @@ window.XMAS = (() => {
     const c = card.content || {};
     const dd = d => d.slice(8,10) + '/' + d.slice(5,7);
     // quả châu = dấu mốc + những điều trong checklist hai đứa đã thực hiện xong (quả châu màu, chú thích lấy từ ảnh nếu có), xếp theo ngày
-    const ms = (CONFIG.MILESTONES || []).map(m => ({ date:m.date, label:dd(m.date), title:m.title, cap:CAPTION[m.icon] || '', icon:MS_ICON[m.icon] || MS_ICON.heart }));
+    const ms = (CONFIG.MILESTONES || []).map(m => ({ date:m.date, label:dd(m.date), title:m.title, cap:CAPTION[m.icon] || '', meta:fmt(m.date), icon:MS_ICON[m.icon] || MS_ICON.heart }));
     const firstPhoto = id => (S.memories || []).filter(m => m.item_id === id).reduce((a, m) => !a || (m.taken_on + m.created_at) < (a.taken_on + a.created_at) ? m : a, null);
     const done = (S.items || []).filter(i => i.done_at && !/^Phiếu quà:/.test(i.title)).sort((a, b) => b.done_at.localeCompare(a.done_at)).slice(0, 9).map(it => {
       const m = firstPhoto(it.id);
       return { date:it.done_at, label:dd(it.done_at), title:it.title, icon:(THEMES[it.theme] || THEMES.heart).icon,
-        cap:(m?.caption ? `“${m.caption}” · ` : '') + 'Hai đứa đã làm ngày ' + fmt(it.done_at) + '.' };
+        cap:[it.note, m?.caption ? `Ảnh hôm đó: “${m.caption}”` : ''].filter(Boolean).join(' ') || 'Một điều trong checklist hai đứa đã cùng nhau làm.',
+        meta:'Hai đứa đã làm ngày ' + fmt(it.done_at) };
     });
-    const sweater = { date:'2026-12-04', label:'04/12', title:'Chiếc áo len hồng', cap:'Ngày anh tặng em chiếc áo len hồng. Sài Gòn chẳng lạnh bao giờ, nhưng anh vẫn muốn em lúc nào cũng thấy ấm.', icon:SWEATER, knit:true };
+    const sweater = { date:'2026-12-04', label:'04/12', title:'Chiếc áo len hồng', meta:'04/12/2026', cap:'Ngày anh tặng em chiếc áo len hồng. Sài Gòn chẳng lạnh bao giờ, nhưng anh vẫn muốn em lúc nào cũng thấy ấm.', icon:SWEATER, knit:true };
     const orns = [...[...ms, ...done].sort((a, b) => a.date.localeCompare(b.date)).slice(-11), sweater]
       .sort((a, b) => a.date.localeCompare(b.date)).map((o, i) => ({ ...o, col:ORN_COLORS[i % ORN_COLORS.length] }));
     const gifts = (c.gifts || []).slice(0, 3);
     const boxColors = [['#e8455a','#ffd27a'],['#2f9e6e','#e8455a'],['','#ffffff']];
 
     const x = document.createElement('div'); x.className = 'xm'; x.setAttribute('role', 'dialog'); x.setAttribute('aria-label', card.title || 'Thiệp Giáng Sinh');
-    x.innerHTML = `<canvas class="xm-bg"></canvas><button class="xm-close" type="button" aria-label="Đóng thiệp">×</button>
-      <section class="xm-scene on" data-s="1">
+    x.innerHTML = `<canvas class="xm-bg"></canvas><button class="xm-close" type="button" aria-label="Đóng thiệp">×</button><button class="xm-music" type="button" aria-label="Tắt nhạc" hidden><span class="eq"><i></i><i></i><i></i></span></button>
+      <section class="xm-scene on" data-s="0">
+        <p class="xm-kick">24 · 12 · ${new Date(card.unlock_at).getFullYear()}</p>
+        <div class="xm-giftbig"><span class="gbox knit big" style="--rb:#ffffff"><span class="gb"></span><span class="gl"><span class="bow">${BOW}</span></span></span></div>
+        <h1 class="xm-h">Có một món quà Giáng Sinh cho em</h1>
+        <p class="xm-p">Bật âm lượng lên một chút nha. Lát nữa em lắc nhẹ điện thoại nhé.</p>
+        <button class="xm-btn" type="button" id="xmStart">Mở quà</button>
+      </section>
+      <section class="xm-scene" data-s="1">
         <p class="xm-kick">24 · 12 · ${new Date(card.unlock_at).getFullYear()}</p>
         <h1 class="xm-h">Giáng Sinh đầu tiên của hai đứa</h1>
         <div class="globe" id="xmGlobe"><div class="glass">${globeSVG()}<canvas></canvas></div><div class="base"><span class="plate">Sài Gòn · 24.12</span></div></div>
-        <p class="xm-hint" id="xmHint"><i></i>Lắc nhẹ điện thoại, hoặc lấy ngón tay khuấy quả cầu</p>
+        <p class="xm-hint" id="xmHint"><i></i><span id="xmHintT">Lắc nhẹ điện thoại để tuyết bay</span></p>
+        <p class="xm-sub" id="xmSub">Không lắc được thì lấy ngón tay khuấy quả cầu cũng được</p>
         <div id="xmMotion"></div>
         <div id="xmS1Next" hidden style="display:grid;gap:14px;justify-items:center">
           <p class="xm-p xm-fade">Sài Gòn chẳng bao giờ có tuyết. Nhưng anh mong tấm lòng mình dành cho nhau sẽ luôn trong trẻo như tuyết trắng, và ấm áp như Giáng Sinh đầu tiên này.</p>
@@ -165,7 +219,7 @@ window.XMAS = (() => {
     document.body.appendChild(x);
     requestAnimationFrame(() => x.classList.add('on'));
     const stopBg = snowBg(x.querySelector('.xm-bg'));
-    const close = () => { stopBg(); removeEventListener('devicemotion', onMotion); x.classList.remove('on'); setTimeout(() => x.remove(), 600); };
+    const close = () => { Music.stop(); stopBg(); removeEventListener('devicemotion', onMotion); x.classList.remove('on'); setTimeout(() => x.remove(), 600); };
     x.querySelector('.xm-close').onclick = close;
     const go = n => { x.querySelectorAll('.xm-scene').forEach(s => s.classList.toggle('on', s.dataset.s == n)); x.querySelector(`[data-s="${n}"]`).scrollTop = 0; };
     x.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
@@ -173,31 +227,41 @@ window.XMAS = (() => {
     /* màn 1: khuấy hoặc lắc cho tuyết bay, đủ thì thành phố sáng đèn */
     const globe = x.querySelector('#xmGlobe'), snow = globeSnow(globe.querySelector('canvas'));
     let energy = 0, lit = false, drag = null;
-    const add = (e, power) => { snow.kick(power); if(lit) return; energy += e; if(energy > 1100){ lit = true; globe.classList.add('lit'); x.querySelector('#xmHint').hidden = true; x.querySelector('#xmMotion').hidden = true;
+    const add = (e, power) => { snow.kick(power); if(lit) return; energy += e; if(energy > 1100){ lit = true; globe.classList.add('lit'); x.querySelector('#xmHint').hidden = true; x.querySelector('#xmSub').hidden = true; x.querySelector('#xmMotion').hidden = true;
       FX.burst(innerWidth/2, innerHeight*.4, 50); setTimeout(() => { x.querySelector('#xmS1Next').hidden = false; }, 900); } };
     globe.addEventListener('pointerdown', e => { drag = { x:e.clientX, y:e.clientY }; globe.setPointerCapture(e.pointerId); add(60, 1); });
     globe.addEventListener('pointermove', e => { if(!drag) return; const d = Math.hypot(e.clientX - drag.x, e.clientY - drag.y); drag = { x:e.clientX, y:e.clientY }; if(d > 2) add(d, Math.min(2.5, d / 18)); });
     globe.addEventListener('pointerup', () => drag = null); globe.addEventListener('pointercancel', () => drag = null);
     let lastShake = 0;
     function onMotion(ev){ const a = ev.accelerationIncludingGravity || ev.acceleration; if(!a) return; const m = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
-      const now = performance.now(); if(Math.abs(m - 9.8) > 6 && now - lastShake > 120){ lastShake = now; add(220, 2.4); } }
-    if(window.DeviceMotionEvent){
-      if(typeof DeviceMotionEvent.requestPermission === 'function'){
-        x.querySelector('#xmMotion').innerHTML = '<button class="motion-btn" type="button">Cho phép lắc điện thoại</button>';
-        x.querySelector('.motion-btn').onclick = async e => { try{ if(await DeviceMotionEvent.requestPermission() === 'granted'){ addEventListener('devicemotion', onMotion); e.target.textContent = 'Lắc đi em!'; } }catch(err){} };
-      } else addEventListener('devicemotion', onMotion);
-    }
+      const now = performance.now(); if(Math.abs(m - 9.8) > 4.5 && now - lastShake > 150){ lastShake = now; add(260, 2.4); } }
+    // Mặc định dùng cảm biến lắc. iPhone bắt phải xin quyền sau một lần chạm, nên xin ngay ở nút "Mở quà".
+    const mobile = matchMedia('(pointer: coarse)').matches && 'DeviceMotionEvent' in window;
+    const hintT = x.querySelector('#xmHintT'), sub = x.querySelector('#xmSub');
+    if(!mobile){ hintT.textContent = 'Lấy chuột khuấy quả cầu để tuyết bay'; sub.hidden = true; }
+    const music = x.querySelector('.xm-music');
+    music.onclick = () => { if(Music.on){ Music.stop(); music.classList.add('off'); music.setAttribute('aria-label', 'Bật nhạc'); } else { Music.start(); music.classList.remove('off'); music.setAttribute('aria-label', 'Tắt nhạc'); } };
+    x.querySelector('#xmStart').onclick = async () => {
+      Music.start(); music.hidden = false;
+      if(mobile){
+        let ok = true;
+        if(typeof DeviceMotionEvent.requestPermission === 'function'){ try{ ok = await DeviceMotionEvent.requestPermission() === 'granted'; }catch(err){ ok = false; } }
+        if(ok) addEventListener('devicemotion', onMotion);
+        else { hintT.textContent = 'Lấy ngón tay khuấy quả cầu để tuyết bay'; sub.hidden = true; }
+      }
+      go(1);
+    };
     setTimeout(() => { if(!lit && x.isConnected){ const m = x.querySelector('#xmMotion'); const b = document.createElement('button'); b.className = 'motion-btn'; b.type = 'button'; b.textContent = 'Thả tuyết giúp em';
       b.onclick = () => { let n = 0; const t = setInterval(() => { add(240, 2.2); if(++n > 5) clearInterval(t); }, 260); }; m.appendChild(b); } }, 9000);
 
     /* màn 2: treo quả châu */
     const tree = x.querySelector('#xmTree'), cap = x.querySelector('#xmCap'); let hung = 0;
     tree.querySelectorAll('.orn').forEach(b => b.onclick = () => {
-      if(b.classList.contains('hung')) { const o = orns[+b.dataset.o]; cap.innerHTML = `<b>${esc(o.title)}</b>${esc(o.cap)}`; return; }
+      if(b.classList.contains('hung')) { const o = orns[+b.dataset.o]; cap.innerHTML = `<b>${esc(o.label + ' · ' + o.title)}</b>${esc(o.cap)}${o.meta ? `<small>${esc(o.meta)}</small>` : ''}`; return; }
       // chia đều quả châu ra khắp cây, ít hay nhiều cũng không dồn một chỗ
       const i = +b.dataset.o, o = orns[i], [sx, sy] = SLOTS[Math.round(i * (SLOTS.length - 1) / Math.max(1, orns.length - 1))];
       b.style.left = sx / 3 + '%'; b.style.top = sy / 4.6 + '%'; b.classList.add('hung'); hung++;
-      cap.innerHTML = `<b>${esc(o.label + ' · ' + o.title)}</b>${esc(o.cap)}`;
+      cap.innerHTML = `<b>${esc(o.label + ' · ' + o.title)}</b>${esc(o.cap)}${o.meta ? `<small>${esc(o.meta)}</small>` : ''}`;
       if(hung === orns.length) setTimeout(() => { tree.classList.add('done'); FX.burst(innerWidth/2, innerHeight*.22, 60); const s = x.querySelector('#xmStar'); s.hidden = false; s.classList.add('xm-fade'); }, 900);
     });
 

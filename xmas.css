@@ -43,10 +43,21 @@
 .globe .float-heart{opacity:0;transform-box:fill-box;transform-origin:center}
 .globe.lit .float-heart{animation:fheart 2.6s ease-in-out infinite;opacity:1}
 @keyframes fheart{0%{transform:translateY(4px) scale(.8);opacity:0}30%{opacity:1}100%{transform:translateY(-16px) scale(1.1);opacity:0}}
+.xm-sub{margin:-4px 0 0;font-size:12.5px;color:#b9acd9}
+.xm-giftbig{width:150px;margin:8px 0 6px}
+.gbox.big{display:block;width:100%}
+.xm-music{position:absolute;z-index:5;top:calc(12px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));width:40px;height:40px;border-radius:50%;
+  border:1.5px solid #ffffff55;background:#ffffff1a;color:#fff;display:grid;place-items:center;padding:0}
+.xm-music .eq{display:flex;align-items:flex-end;gap:2px;height:14px}
+.xm-music .eq i{width:3px;height:14px;border-radius:2px;background:currentColor;animation:xmeq .9s ease-in-out infinite}
+.xm-music .eq i:nth-child(2){animation-delay:.25s}.xm-music .eq i:nth-child(3){animation-delay:.5s}
+.xm-music.off .eq i{animation:none;height:4px;opacity:.6}
+@keyframes xmeq{50%{height:4px}}
+.orn-cap small{display:block;margin-top:3px;font-size:12.5px;color:#b9acd9}
 .motion-btn{border:1.5px solid #ffffff55;background:#ffffff14;color:#fff;border-radius:99px;padding:8px 14px;font-weight:600;font-size:13.5px}
 
 /* ---------- màn 2: cây thông ---------- */
-.tree-stage{position:relative;width:min(86vw,340px);aspect-ratio:300/460}
+.tree-stage{position:relative;width:min(86vw,340px,calc((100svh - 360px) * 300 / 460));min-width:220px;aspect-ratio:300/460}
 .tree-stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .tree-stage .star{fill:#6b5a35;transform-box:fill-box;transform-origin:center;transition:fill .6s}
 .tree-stage.done .star{fill:var(--gold);animation:starpulse 1.8s ease-in-out infinite;filter:drop-shadow(0 0 10px #ffd27a)}
@@ -70,7 +81,7 @@
 @keyframes swing{0%,100%{transform:translate(-50%,-50%) rotate(-6deg)}50%{transform:translate(-50%,-50%) rotate(6deg)}}
 .orn.photo{background:radial-gradient(circle at 32% 28%,#ffffffaa 0 6%,transparent 22%),var(--img) center/cover,var(--c);box-shadow:0 6px 12px #0006,inset 0 0 0 2.5px #f4d58a}
 .orn.knit{background:repeating-linear-gradient(135deg,var(--wool) 0 4px,var(--wool-d) 4px 5px,var(--wool) 5px 9px);box-shadow:0 6px 12px #0006,inset 0 -4px 0 #0000001a}
-.orn-cap{min-height:3.4em;max-width:32ch;margin:0;font-size:15px;line-height:1.5;color:#f1e9ff}
+.orn-cap{min-height:6.2em;max-width:32ch;margin:0;font-size:15px;line-height:1.5;color:#f1e9ff}
 .orn-cap b{display:block;font-family:var(--display);font-size:17px;color:var(--gold)}
 
 /* ---------- màn 3: lá thư và hộp quà ---------- */
