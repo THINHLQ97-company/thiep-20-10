@@ -191,13 +191,11 @@ window.XMAS = (() => {
   function play(card, { replay = false } = {}){
     const c = card.content || {};
     const dd = d => d.slice(8,10) + '/' + d.slice(5,7);
-    // quả châu = dấu mốc + những điều trong checklist hai đứa đã thực hiện xong (quả châu màu, chú thích lấy từ ảnh nếu có), xếp theo ngày
+    // quả châu = dấu mốc + những điều trong checklist hai đứa đã thực hiện xong (quả châu màu, mô tả lấy từ ghi chú của mục), xếp theo ngày
     const ms = (CONFIG.MILESTONES || []).map(m => ({ date:m.date, label:dd(m.date), title:m.title, cap:CAPTION[m.icon] || '', meta:fmt(m.date), icon:MS_ICON[m.icon] || MS_ICON.heart }));
-    const firstPhoto = id => (S.memories || []).filter(m => m.item_id === id).reduce((a, m) => !a || (m.taken_on + m.created_at) < (a.taken_on + a.created_at) ? m : a, null);
     const done = (S.items || []).filter(i => i.done_at && !/^Phiếu quà:/.test(i.title)).sort((a, b) => b.done_at.localeCompare(a.done_at)).slice(0, 9).map(it => {
-      const m = firstPhoto(it.id);
       return { date:it.done_at, label:dd(it.done_at), title:it.title, icon:(THEMES[it.theme] || THEMES.heart).icon,
-        cap:[it.note, m?.caption ? `Ảnh hôm đó: “${m.caption}”` : ''].filter(Boolean).join(' ') || 'Một điều trong checklist hai đứa đã cùng nhau làm.',
+        cap:it.note || 'Một điều trong checklist hai đứa đã cùng nhau làm.',
         meta:'Hai đứa đã làm ngày ' + fmt(it.done_at) };
     });
     const sweater = { date:'2026-12-04', label:'04/12', title:'Chiếc áo len hồng', meta:'04/12/2026', cap:'Ngày anh tặng vợ chiếc áo len hồng. Sài Gòn chẳng lạnh bao giờ, nhưng anh vẫn muốn vợ lúc nào cũng thấy ấm.', icon:SWEATER, knit:true };
