@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#fff8f1">
 <link rel="icon" href="assets/app-icon.png">
 <link rel="apple-touch-icon" href="assets/app-icon.png">
+<link rel="stylesheet" href="xmas.css">
 <title>Hai Đứa Mình</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="robots" content="noindex,nofollow">
@@ -221,7 +222,7 @@ h1,h2,h3{font-family:var(--display);line-height:1.1;margin:0;text-wrap:balance}
 /* ---------- màu chủ đề ---------- */
 .t-heart{--a:#ff6f9f;--b:#ffe0eb}.t-cook{--a:#f0a020;--b:#fff1c9}.t-beach{--a:#2aa6d8;--b:#dff4ff}.t-dunes{--a:#e08a4a;--b:#ffe9d6}
 .t-lotus{--a:#e0609a;--b:#ffe3f0}.t-pine{--a:#3fa877;--b:#ddf6e9}.t-dragon{--a:#d9a21b;--b:#fff3c8}.t-friends{--a:#f2685a;--b:#ffe3df}
-.t-office{--a:#8a6cf0;--b:#ece6ff}.t-booth{--a:#e2468a;--b:#ffdcec}.t-movie{--a:#c83c5a;--b:#ffe0e6}.t-travel{--a:#3c8ce0;--b:#e0efff}
+.t-gift{--a:#e8455a;--b:#ffe1e6}.t-office{--a:#8a6cf0;--b:#ece6ff}.t-booth{--a:#e2468a;--b:#ffdcec}.t-movie{--a:#c83c5a;--b:#ffe0e6}.t-travel{--a:#3c8ce0;--b:#e0efff}
 
 /* ---------- tiến độ ---------- */
 .progress{display:flex;align-items:center;gap:16px}
@@ -372,6 +373,7 @@ h1,h2,h3{font-family:var(--display);line-height:1.1;margin:0;text-wrap:balance}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script src="xmas.js"></script>
 <script>
 /* ======================================================================
    CẤU HÌNH
@@ -416,6 +418,7 @@ const THEMES = {
   office: { name:'Văn phòng', icon:I('<path d="M8 16h20v14a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8z" fill="currentColor" fill-opacity=".18"/><path d="M28 20h4a5 5 0 0 1 0 10h-4M13 10c0-2 2-2 2-4M19 10c0-2 2-2 2-4M35 38H6"/>') },
   booth:  { name:'Photobooth',icon:I('<rect x="6" y="12" width="36" height="26" rx="5" fill="currentColor" fill-opacity=".18"/><circle cx="24" cy="25" r="7"/><path d="M16 12l3-5h10l3 5M35 18h2"/>') },
   movie:  { name:'Xem phim',  icon:I('<path d="M12 18h24l-3 22H15z" fill="currentColor" fill-opacity=".18"/><path d="M18 18l1 22M24 18v22M30 18l-1 22M12 18c-1-4 2-7 5-6 1-3 6-4 7-1 2-3 7-2 7 1 3-1 6 2 5 6"/>') },
+  gift:   { name:'Quà tặng',  icon:I('<rect x="6" y="18" width="36" height="24" rx="4" fill="currentColor" fill-opacity=".18"/><path d="M4 18h40v-6H4zM24 12v30M24 12c-6-10-14-6-10-1M24 12c6-10 14-6 10-1"/>') },
   travel: { name:'Du lịch',   icon:I('<path d="M42 10c-2-2-5-1-7 1l-6 6-17-5-3 3 13 8-6 6-5-1-2 2 6 4 4 6 2-2-1-5 6-6 8 13 3-3-5-17 6-6c2-2 3-5 1-7z" fill="currentColor" fill-opacity=".18"/>') }
 };
 const ICON = {
@@ -481,6 +484,8 @@ const Cloud = (() => {
         photo_path:`${base}.jpg`, thumb_path:`${base}_t.jpg`, created_by_name:m.by }).select().single());
     },
     async deleteMemory(m){ await sb.storage.from(BUCKET).remove([m.photo_path, m.thumb_path]); ok(await sb.from('memories').delete().eq('id', m.id)); },
+    async cards(){ const { data, error } = await sb.from('cards').select('*').order('unlock_at'); return error ? [] : data; },
+    async updateCard(id, patch){ return ok(await sb.from('cards').update(patch).eq('id', id).select().single()); },
     async urls(paths){
       const out = {}; if(!paths.length) return out;
       for(let i = 0; i < paths.length; i += 100){
@@ -503,7 +508,7 @@ const itemById = id => S.items.find(i => i.id === id);
 const memsOf = id => S.memories.filter(m => m.item_id === id);
 
 async function loadAll(){
-  [S.items, S.memories] = await Promise.all([API.items(), API.memories()]);
+  [S.items, S.memories, S.cards] = await Promise.all([API.items(), API.memories(), API.cards()]);
   const need = S.memories.flatMap(m => [m.thumb_path, m.photo_path]).filter(p => !S.urls[p]);
   Object.assign(S.urls, await API.urls(need));
 }
@@ -736,6 +741,7 @@ function viewHome(){
     ${clockCard()}
     ${carousel(cards)}
     ${progressCard()}
+    ${window.XMAS ? XMAS.boxSection() : ''}
     ${milestones()}
     ${birthdays()}
     ${CONFIG.CARD_URL ? originCard() : ''}
@@ -783,6 +789,7 @@ function viewMemories(){
 function viewMe(){
   return `${topbar()}<h1 style="font-size:30px">Hai đứa</h1>
     <div class="banner"><img src="assets/couple.webp" alt="Hai đứa ngồi cạnh nhau trên thuyền"></div>
+    ${window.XMAS ? XMAS.boxSection() : ''}
     ${milestones()}
     <div class="section"><div class="card" style="display:grid;gap:10px"><b>Đang đăng nhập: ${esc(S.user?.email || meName())}</b>
       <span class="muted" style="font-size:14px">${S.memories.length} tấm ảnh · ${S.items.length} điều trong checklist</span>
@@ -805,7 +812,7 @@ function render(){
   const views = { home:viewHome, list:viewList, item:() => viewItem(r.id), memories:viewMemories, me:viewMe };
   app.innerHTML = (views[r.name] || viewHome)();
   document.querySelectorAll('#tabbar a').forEach(a => a.classList.toggle('on', a.dataset.tab === (r.name === 'item' ? 'list' : r.name)));
-  bindCarousel(app); bindTilt(app); bindView(app, r); startClock();
+  bindCarousel(app); bindTilt(app); bindView(app, r); window.XMAS?.bind(app); startClock();
 }
 function bindView(app, r){
   app.querySelectorAll('[data-check]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const it = itemById(b.dataset.check); it.done_at ? undoDone(it) : markDone(it); }));
@@ -1007,7 +1014,7 @@ async function boot(){
     }
   }catch(e){ toast('Không tải được dữ liệu: ' + e.message); }
   render();
-  if(S.user && S.member) welcome();
+  if(S.user && S.member && !window.XMAS?.autoplay()) welcome();
 }
 API?.onAuth(u => { if((u?.id || null) !== (S.user?.id || null)) boot(); });
 boot();
