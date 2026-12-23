@@ -178,7 +178,7 @@ window.XMAS = (() => {
         <p class="xm-kick">24 · 12 · ${new Date(card.unlock_at).getFullYear()}</p>
         <div class="xm-giftbig"><span class="gbox knit big" style="--rb:#ffffff"><span class="gb"></span><span class="gl"><span class="bow">${BOW}</span></span></span></div>
         <h1 class="xm-h">Có một món quà Giáng Sinh cho em</h1>
-        <p class="xm-p">Bật âm lượng lên một chút nha em.</p>
+        <p class="xm-p">Bật âm lượng lên một chút xíu nhen.</p>
         <button class="xm-btn" type="button" id="xmStart">Mở quà</button>
       </section>
       <section class="xm-scene" data-s="1">
