@@ -24,46 +24,77 @@ window.XMAS = (() => {
   const SLOTS = [[150,82],[127,120],[173,120],[110,166],[188,168],[150,158],[96,206],[204,206],[150,200],[112,250],[188,250],[150,244],[88,292],[212,292],[130,290],[170,290]];
   const TRAY = (i, n) => { const row = i < 6 ? 0 : 1, inRow = row ? n - 6 : Math.min(n, 6), k = row ? i - 6 : i; return [150 + (k - (inRow - 1) / 2) * 46, row ? 438 : 390]; };
   /* ---------- nhạc nền: "Jingle Bells" (James Lord Pierpont, 1857, phạm vi công cộng)
-     phối kiểu hộp nhạc + chuông xe tuần lộc, tạo ngay trong trình duyệt, không cần file mp3 ---------- */
+     phối lo-fi chill: chậm, swing, piano điện + hợp âm jazz, bass, trống lo-fi khẽ, tiếng đĩa than.
+     Tạo ngay trong trình duyệt. Nếu thiệp có content.music (link mp3) thì phát file đó thay. ---------- */
   const Music = (() => {
-    let ctx, out, timer, on = false, u = 0, next = 0, noise;
+    let ctx, out, crackle, timer, on = false, u = 0, t0 = 0, noise, audio;
     const N = m => 440 * Math.pow(2, (m - 69) / 12);
-    const C = 60, D = 62, E = 64, F = 65, G = 67;
-    // [nốt, độ dài tính theo móc đơn]; 16 ô nhịp × 8 móc đơn
+    const C = 72, D = 74, E = 76, F = 77, G = 79;
+    // giai điệu điệp khúc, độ dài tính theo móc đơn; 16 ô nhịp × 8 móc đơn
     const MEL = [[E,2],[E,2],[E,4],[E,2],[E,2],[E,4],[E,2],[G,2],[C,3],[D,1],[E,8],
       [F,2],[F,2],[F,3],[F,1],[F,2],[E,2],[E,2],[E,1],[E,1],[E,2],[D,2],[D,2],[E,2],[D,4],[G,4],
       [E,2],[E,2],[E,4],[E,2],[E,2],[E,4],[E,2],[G,2],[C,3],[D,1],[E,8],
       [F,2],[F,2],[F,3],[F,1],[F,2],[E,2],[E,2],[E,1],[E,1],[G,2],[G,2],[F,2],[D,2],[C,8]];
-    const ROOTS = [48,48,48,48,53,48,50,43,48,48,48,48,53,48,43,48];
-    const THIRD = [4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4];
     const starts = []; { let t = 0; MEL.forEach(([n, d]) => { starts[t] = [n, d]; t += d; }); }
-    const UNIT = .25, LEN = 128;
-    function tone(f, t, g, d, type = 'sine', harm = .18){
-      const o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; o.frequency.value = f; o.connect(v); v.connect(out);
-      v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .008); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.start(t); o.stop(t + d + .05);
-      if(harm){ const o2 = ctx.createOscillator(), v2 = ctx.createGain(); o2.frequency.value = f * 4; o2.connect(v2); v2.connect(out);
-        v2.gain.setValueAtTime(0, t); v2.gain.linearRampToValueAtTime(g * harm, t + .005); v2.gain.exponentialRampToValueAtTime(.0001, t + d * .35); o2.start(t); o2.stop(t + d); }
+    // hợp âm jazz theo nửa ô nhịp: [bass, các nốt]
+    const CH = { Cmaj9:[36,[52,55,59,62]], Am9:[45,[48,52,55,59]], Dm9:[38,[53,57,60,64]], G13:[43,[53,57,59,64]],
+      A7b9:[45,[55,58,61,64]], Fmaj9:[41,[52,55,57,60]], Em7:[40,[50,55,59,62]], Am7:[45,[48,52,55,60]], D9:[38,[54,57,60,64]] };
+    const PROG = ['Cmaj9','Cmaj9','Am9','Am9','Dm9','G13','Cmaj9','A7b9','Dm9','G13','Fmaj9','Em7','Am7','D9','Dm9','G13',
+                  'Cmaj9','Cmaj9','Am9','Am9','Dm9','G13','Cmaj9','A7b9','Dm9','G13','Fmaj9','Em7','Dm9','G13','Cmaj9','Cmaj9'];
+    const Q = .74, SWING = .62, INTRO = 16, LEN = 128;          // ~81 nhịp/phút
+    const at = k => t0 + Math.floor(k / 2) * Q + (k % 2 ? Q * SWING : 0);
+    const rnd = (a = 1) => (Math.random() - .5) * a;
+
+    function ep(m, t, g, d){            // piano điện kiểu Rhodes: FM nhẹ, tiếng ấm
+      const f = N(m), c = ctx.createOscillator(), mo = ctx.createOscillator(), mg = ctx.createGain(), v = ctx.createGain();
+      c.frequency.value = f; mo.frequency.value = f; mg.gain.setValueAtTime(f * .9, t); mg.gain.exponentialRampToValueAtTime(f * .05, t + .35);
+      mo.connect(mg); mg.connect(c.frequency); c.connect(v); v.connect(out);
+      v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .012); v.gain.exponentialRampToValueAtTime(g * .35, t + .4); v.gain.exponentialRampToValueAtTime(.0001, t + d);
+      c.start(t); mo.start(t); c.stop(t + d + .05); mo.stop(t + d + .05);
     }
-    function bell(t, g){ const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain(); s.buffer = noise; f.type = 'highpass'; f.frequency.value = 7000;
-      s.connect(f); f.connect(v); v.connect(out); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0001, t + .09); s.start(t); s.stop(t + .1); }
-    function tick(){
-      while(next < ctx.currentTime + .5){
-        const k = u % LEN, bar = k >> 3, beat = k % 8, loop = Math.floor(u / LEN);
-        const n = starts[k]; if(n) tone(N(n[0] + 12 + (loop % 2 ? 12 : 0)), next, loop % 2 ? .07 : .1, Math.max(.6, n[1] * UNIT * 1.6), 'triangle');
-        if(beat === 0 || beat === 4){ const r = ROOTS[bar]; tone(N(r + (beat ? 7 : 0)), next, .07, .5, 'sine', 0); }
-        if(beat === 2 || beat === 6){ const r = ROOTS[bar] + 12; [0, THIRD[bar], 7].forEach(iv => tone(N(r + iv), next, .022, .3, 'sine', 0)); }
-        bell(next, beat % 2 ? .012 : .03);
-        u++; next += UNIT;
+    function bass(m, t, d){ const o = ctx.createOscillator(), v = ctx.createGain(); o.frequency.value = N(m); o.connect(v); v.connect(out);
+      v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.2, t + .03); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.start(t); o.stop(t + d + .05); }
+    function kick(t){ const o = ctx.createOscillator(), v = ctx.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(45, t + .18);
+      o.connect(v); v.connect(out); v.gain.setValueAtTime(.32, t); v.gain.exponentialRampToValueAtTime(.0001, t + .3); o.start(t); o.stop(t + .32); }
+    function hit(t, g, type, freq, d){ const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain(); s.buffer = noise; f.type = type; f.frequency.value = freq; f.Q.value = .8;
+      s.connect(f); f.connect(v); v.connect(out); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0001, t + d); s.start(t, Math.random()); s.stop(t + d + .02); }
+
+    function step(k){
+      const t = at(k), half = k >> 2, beat = k % 8;
+      if(k < INTRO){                                   // vào bài: hai hợp âm, chưa có giai điệu
+        if(k % 8 === 0){ const [b, notes] = CH[k ? 'Am9' : 'Cmaj9']; bass(b, t, Q * 3.6); notes.forEach((m, i) => ep(m, t + i * .025, .05, Q * 4)); }
+        return;
       }
+      const j = (k - INTRO) % LEN, h = j >> 2, b8 = j % 8;
+      if(j % 4 === 0){ const [b, notes] = CH[PROG[h]]; notes.forEach((m, i) => ep(m, t + i * .022 + Math.abs(rnd(.01)), .045 + rnd(.01), Q * 2.4)); if(j % 8 === 0) bass(b, t, Q * 1.8); else bass(b + 7 > 50 ? b - 5 : b + 7, t, Q * 1.4); }
+      const n = starts[j]; if(n) ep(n[0], t + rnd(.012), .075 + rnd(.015), Math.max(.9, n[1] * Q * .7));
+      if(b8 === 0 || b8 === 5) kick(t);
+      if(b8 === 2 || b8 === 6) hit(t, .05, 'bandpass', 1800, .12);
+      hit(t, b8 % 2 ? .012 : .02, 'highpass', 7500, .05);
+    }
+    function tick(){ while(at(u) < ctx.currentTime + .6){ step(u); u++; if(u >= INTRO + LEN * 50) u = INTRO; } }
+    function build(){
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const master = ctx.createGain(); master.gain.value = 1.4;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+      const rev = ctx.createConvolver(), ir = ctx.createBuffer(2, ctx.sampleRate * 2.4, ctx.sampleRate);
+      for(let c = 0; c < 2; c++){ const d = ir.getChannelData(c); for(let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
+      rev.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .3;
+      out = ctx.createGain(); out.connect(lp); lp.connect(master); lp.connect(rev); rev.connect(wet); wet.connect(master); master.connect(ctx.destination);
+      noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const ch = noise.getChannelData(0); for(let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+      // tiếng đĩa than: rè rất nhỏ + vài tiếng lách tách
+      const vb = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate), vd = vb.getChannelData(0);
+      for(let i = 0; i < vd.length; i++) vd[i] = (Math.random() * 2 - 1) * .012 + (Math.random() < .0004 ? (Math.random() - .5) * .5 : 0);
+      crackle = ctx.createBufferSource(); crackle.buffer = vb; crackle.loop = true; const cf = ctx.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 3000;
+      const cg = ctx.createGain(); cg.gain.value = .5; crackle.connect(cf); cf.connect(cg); cg.connect(master); crackle.start();
     }
     return {
-      start(){ try{
-        if(!ctx){ ctx = new (window.AudioContext || window.webkitAudioContext)(); const master = ctx.createGain(); master.gain.value = .8;
-          const dl = ctx.createDelay(), fb = ctx.createGain(), lp = ctx.createBiquadFilter(); dl.delayTime.value = .28; fb.gain.value = .25; lp.frequency.value = 3000;
-          out = ctx.createGain(); out.connect(master); out.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(master); master.connect(ctx.destination);
-          noise = ctx.createBuffer(1, ctx.sampleRate * .2, ctx.sampleRate); const ch = noise.getChannelData(0); for(let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
-        ctx.resume(); if(on) return; u = 0; next = ctx.currentTime + .15; clearInterval(timer); timer = setInterval(tick, 100); on = true; }catch(e){} },
-      stop(){ clearInterval(timer); on = false; try{ ctx && ctx.suspend(); }catch(e){} },
+      start(url){ try{
+        try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}   // iPhone: vẫn phát khi gạt im lặng
+        if(url){ if(!audio){ audio = new Audio(url); audio.loop = true; audio.volume = .7; } audio.play().catch(() => {}); on = true; return; }
+        if(!ctx) build(); ctx.resume(); if(on) return;
+        u = 0; t0 = ctx.currentTime + .2; clearInterval(timer); timer = setInterval(tick, 120); on = true; }catch(e){} },
+      stop(){ clearInterval(timer); on = false; try{ audio && audio.pause(); ctx && ctx.suspend(); }catch(e){} },
       get on(){ return on; }
     };
   })();
@@ -237,9 +268,9 @@ window.XMAS = (() => {
     // Mặc định dùng cảm biến lắc. iPhone bắt phải xin quyền sau một lần chạm, nên xin ngay ở nút "Mở quà".
     const mobile = 'DeviceMotionEvent' in window;
     const music = x.querySelector('.xm-music');
-    music.onclick = () => { if(Music.on){ Music.stop(); music.classList.add('off'); music.setAttribute('aria-label', 'Bật nhạc'); } else { Music.start(); music.classList.remove('off'); music.setAttribute('aria-label', 'Tắt nhạc'); } };
+    music.onclick = () => { if(Music.on){ Music.stop(); music.classList.add('off'); music.setAttribute('aria-label', 'Bật nhạc'); } else { Music.start(card.content?.music); music.classList.remove('off'); music.setAttribute('aria-label', 'Tắt nhạc'); } };
     x.querySelector('#xmStart').onclick = async () => {
-      Music.start(); music.hidden = false;
+      Music.start(card.content?.music); music.hidden = false;
       if(mobile){
         let ok = true;
         if(typeof DeviceMotionEvent.requestPermission === 'function'){ try{ ok = await DeviceMotionEvent.requestPermission() === 'granted'; }catch(err){ ok = false; } }
