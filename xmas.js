@@ -20,7 +20,9 @@ window.XMAS = (() => {
     heart: 'Ngày em gật đầu. Từ đó em là người yêu của anh.'
   };
   const ORN_COLORS = [['#ff6b7f','#c22a45'],['#ffd27a','#c9922a'],['#7fd0ff','#2a78c2'],['#8ee0b5','#2a8e5c'],['#c9a7ff','#7a4ccf']];
-  const SLOTS = [[135,112],[163,152],[106,196],[194,200],[120,268],[182,284]];
+  // chỗ treo trên cây (toạ độ trong khung 300×460), treo theo thứ tự này
+  const SLOTS = [[150,82],[127,120],[173,120],[110,166],[188,168],[150,158],[96,206],[204,206],[150,200],[112,250],[188,250],[150,244],[88,292],[212,292],[130,290],[170,290]];
+  const TRAY = (i, n) => { const row = i < 6 ? 0 : 1, inRow = row ? n - 6 : Math.min(n, 6), k = row ? i - 6 : i; return [150 + (k - (inRow - 1) / 2) * 46, row ? 438 : 390]; };
   const isThinh = () => S.nick === 'Thịnh';
   const isDuyen = () => S.nick === 'Duyên';
   const unlocked = c => new Date(c.unlock_at).getTime() <= Date.now();
@@ -93,7 +95,7 @@ window.XMAS = (() => {
   function treeSVG(){
     const bulbs = []; const lines = [[110,120,190,118],[92,178,208,176],[80,236,220,234],[66,290,234,288]];
     lines.forEach(([x1,y1,x2,y2]) => { for(let k = 0; k <= 8; k++){ const t = k/8, x = x1 + (x2-x1)*t, y = y1 + (y2-y1)*t + Math.sin(t*Math.PI)*10; bulbs.push(`<circle class="bulb" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3"/>`); } });
-    return `<svg viewBox="0 0 300 420" aria-hidden="true">
+    return `<svg viewBox="0 0 300 460" aria-hidden="true">
       <ellipse cx="150" cy="352" rx="110" ry="10" fill="#0004"/>
       <rect x="136" y="300" width="28" height="48" rx="4" fill="#7a5230"/>
       <g stroke-linejoin="round" stroke-width="10">
@@ -109,9 +111,18 @@ window.XMAS = (() => {
   /* ---------- chạy thiệp ---------- */
   function play(card, { replay = false } = {}){
     const c = card.content || {};
-    const ms = [...(CONFIG.MILESTONES || [])].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-    const orns = ms.map((m, i) => ({ label:m.date.slice(8,10) + '/' + m.date.slice(5,7), title:m.title, cap:CAPTION[m.icon] || '', icon:MS_ICON[m.icon] || MS_ICON.heart, col:ORN_COLORS[i % ORN_COLORS.length] }));
-    orns.push({ label:'Áo len', title:'Chiếc áo len hồng', cap:'Sài Gòn chẳng lạnh bao giờ, nhưng anh vẫn muốn em lúc nào cũng thấy ấm.', icon:SWEATER, knit:true });
+    const dd = d => d.slice(8,10) + '/' + d.slice(5,7);
+    // quả châu = dấu mốc + những điều trong checklist hai đứa đã thực hiện xong (quả châu màu, chú thích lấy từ ảnh nếu có), xếp theo ngày
+    const ms = (CONFIG.MILESTONES || []).map(m => ({ date:m.date, label:dd(m.date), title:m.title, cap:CAPTION[m.icon] || '', icon:MS_ICON[m.icon] || MS_ICON.heart }));
+    const firstPhoto = id => (S.memories || []).filter(m => m.item_id === id).reduce((a, m) => !a || (m.taken_on + m.created_at) < (a.taken_on + a.created_at) ? m : a, null);
+    const done = (S.items || []).filter(i => i.done_at && !/^Phiếu quà:/.test(i.title)).sort((a, b) => b.done_at.localeCompare(a.done_at)).slice(0, 9).map(it => {
+      const m = firstPhoto(it.id);
+      return { date:it.done_at, label:dd(it.done_at), title:it.title, icon:(THEMES[it.theme] || THEMES.heart).icon,
+        cap:(m?.caption ? `“${m.caption}” · ` : '') + 'Hai đứa đã làm ngày ' + fmt(it.done_at) + '.' };
+    });
+    const sweater = { date:'2026-12-04', label:'04/12', title:'Chiếc áo len hồng', cap:'Ngày anh tặng em chiếc áo len hồng. Sài Gòn chẳng lạnh bao giờ, nhưng anh vẫn muốn em lúc nào cũng thấy ấm.', icon:SWEATER, knit:true };
+    const orns = [...[...ms, ...done].sort((a, b) => a.date.localeCompare(b.date)).slice(-11), sweater]
+      .sort((a, b) => a.date.localeCompare(b.date)).map((o, i) => ({ ...o, col:ORN_COLORS[i % ORN_COLORS.length] }));
     const gifts = (c.gifts || []).slice(0, 3);
     const boxColors = [['#e8455a','#ffd27a'],['#2f9e6e','#e8455a'],['','#ffffff']];
 
@@ -124,14 +135,15 @@ window.XMAS = (() => {
         <p class="xm-hint" id="xmHint"><i></i>Lắc nhẹ điện thoại, hoặc lấy ngón tay khuấy quả cầu</p>
         <div id="xmMotion"></div>
         <div id="xmS1Next" hidden style="display:grid;gap:14px;justify-items:center">
-          <p class="xm-p xm-fade">Sài Gòn chẳng bao giờ có tuyết. Nên năm nay anh làm cho em một trận, nhỏ thôi, vừa đủ cho hai đứa.</p>
+          <p class="xm-p xm-fade">Sài Gòn chẳng bao giờ có tuyết. Nhưng anh mong tấm lòng mình dành cho nhau sẽ luôn trong trẻo như tuyết trắng, và ấm áp như Giáng Sinh đầu tiên này.</p>
           <button class="xm-btn xm-fade" type="button" data-go="2">Tiếp nào</button></div>
       </section>
       <section class="xm-scene" data-s="2">
         <p class="xm-kick">CÂY THÔNG CỦA HAI ĐỨA</p>
         <h1 class="xm-h">Mỗi quả châu là một ngày mình nhớ</h1>
         <div class="tree-stage" id="xmTree">${treeSVG()}
-          ${orns.map((o, i) => `<button class="orn${o.knit ? ' knit' : ''}" type="button" data-o="${i}" style="left:${(30 + i*48)/3}%;top:${392/4.2}%;--c:${o.col ? o.col[0] : ''};--c2:${o.col ? o.col[1] : ''};animation-delay:${i*.2}s" aria-label="${esc(o.title)}">${o.icon}<small>${esc(o.label)}</small></button>`).join('')}
+          ${orns.map((o, i) => { const [tx, ty] = TRAY(i, orns.length);
+            return `<button class="orn${o.knit ? ' knit' : ''}${o.photo ? ' photo' : ''}" type="button" data-o="${i}" style="left:${tx/3}%;top:${ty/4.6}%;--c:${o.col ? o.col[0] : ''};--c2:${o.col ? o.col[1] : ''};${o.photo ? `--img:url('${o.photo.replace(/'/g, '%27')}');` : ''}animation-delay:${i*.2}s" aria-label="${esc(o.title)}">${o.photo ? '' : o.icon}<small>${esc(o.label)}</small></button>`; }).join('')}
         </div>
         <p class="orn-cap" id="xmCap">Chạm từng quả châu để treo lên cây.</p>
         <button class="xm-btn" type="button" data-go="3" id="xmStar" hidden>Mở ngôi sao</button>
@@ -182,9 +194,10 @@ window.XMAS = (() => {
     const tree = x.querySelector('#xmTree'), cap = x.querySelector('#xmCap'); let hung = 0;
     tree.querySelectorAll('.orn').forEach(b => b.onclick = () => {
       if(b.classList.contains('hung')) { const o = orns[+b.dataset.o]; cap.innerHTML = `<b>${esc(o.title)}</b>${esc(o.cap)}`; return; }
-      const i = +b.dataset.o, o = orns[i], [sx, sy] = SLOTS[i];
-      b.style.left = sx / 3 + '%'; b.style.top = sy / 4.2 + '%'; b.classList.add('hung'); hung++;
-      cap.innerHTML = `<b>${esc(o.label === 'Áo len' ? o.title : o.label + ' · ' + o.title)}</b>${esc(o.cap)}`;
+      // chia đều quả châu ra khắp cây, ít hay nhiều cũng không dồn một chỗ
+      const i = +b.dataset.o, o = orns[i], [sx, sy] = SLOTS[Math.round(i * (SLOTS.length - 1) / Math.max(1, orns.length - 1))];
+      b.style.left = sx / 3 + '%'; b.style.top = sy / 4.6 + '%'; b.classList.add('hung'); hung++;
+      cap.innerHTML = `<b>${esc(o.label + ' · ' + o.title)}</b>${esc(o.cap)}`;
       if(hung === orns.length) setTimeout(() => { tree.classList.add('done'); FX.burst(innerWidth/2, innerHeight*.22, 60); const s = x.querySelector('#xmStar'); s.hidden = false; s.classList.add('xm-fade'); }, 900);
     });
 

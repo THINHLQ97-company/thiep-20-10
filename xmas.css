@@ -46,7 +46,7 @@
 .motion-btn{border:1.5px solid #ffffff55;background:#ffffff14;color:#fff;border-radius:99px;padding:8px 14px;font-weight:600;font-size:13.5px}
 
 /* ---------- màn 2: cây thông ---------- */
-.tree-stage{position:relative;width:min(86vw,340px);aspect-ratio:300/420}
+.tree-stage{position:relative;width:min(86vw,340px);aspect-ratio:300/460}
 .tree-stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .tree-stage .star{fill:#6b5a35;transform-box:fill-box;transform-origin:center;transition:fill .6s}
 .tree-stage.done .star{fill:var(--gold);animation:starpulse 1.8s ease-in-out infinite;filter:drop-shadow(0 0 10px #ffd27a)}
@@ -55,7 +55,7 @@
 .tree-stage.done .bulb{fill:var(--gold);animation:blink 1.3s ease-in-out infinite}
 .tree-stage.done .bulb:nth-child(3n){fill:#ff8fb5;animation-delay:.4s}
 .tree-stage.done .bulb:nth-child(3n+1){fill:#9fe0ff;animation-delay:.8s}
-.orn{position:absolute;width:14.5%;aspect-ratio:1;margin:0;padding:0;border:0;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer;color:#fff;
+.orn{position:absolute;width:12.5%;aspect-ratio:1;margin:0;padding:0;border:0;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer;color:#fff;
   background:radial-gradient(circle at 32% 28%,#ffffffcc 0 6%,transparent 22%),radial-gradient(circle at 50% 60%,var(--c),var(--c2));
   box-shadow:0 6px 12px #0006;display:grid;place-items:center;transition:left .9s var(--ease),top .9s var(--ease),transform .4s}
 .orn::before{content:"";position:absolute;left:50%;top:-12%;width:26%;height:16%;margin-left:-13%;border-radius:3px 3px 1px 1px;background:linear-gradient(#f4d58a,#b88a2e)}
@@ -68,6 +68,7 @@
 .orn:not(.hung){animation:bob 2.4s ease-in-out infinite}
 @keyframes bob{50%{transform:translate(-50%,-58%)}}
 @keyframes swing{0%,100%{transform:translate(-50%,-50%) rotate(-6deg)}50%{transform:translate(-50%,-50%) rotate(6deg)}}
+.orn.photo{background:radial-gradient(circle at 32% 28%,#ffffffaa 0 6%,transparent 22%),var(--img) center/cover,var(--c);box-shadow:0 6px 12px #0006,inset 0 0 0 2.5px #f4d58a}
 .orn.knit{background:repeating-linear-gradient(135deg,var(--wool) 0 4px,var(--wool-d) 4px 5px,var(--wool) 5px 9px);box-shadow:0 6px 12px #0006,inset 0 -4px 0 #0000001a}
 .orn-cap{min-height:3.4em;max-width:32ch;margin:0;font-size:15px;line-height:1.5;color:#f1e9ff}
 .orn-cap b{display:block;font-family:var(--display);font-size:17px;color:var(--gold)}
@@ -78,10 +79,10 @@
   background-image:repeating-linear-gradient(180deg,transparent 0 31px,#f0e2d6 31px 32px);background-position:0 14px;transform-origin:50% 0;animation:unfold 1.1s var(--ease) both}
 @keyframes unfold{from{transform:perspective(900px) rotateX(-85deg);opacity:0}}
 .xm-letter::before{content:"";position:absolute;inset:0 0 auto;height:8px;border-radius:6px 6px 0 0;background:repeating-linear-gradient(90deg,var(--red) 0 14px,#fff 14px 20px,var(--pine) 20px 34px,#fff 34px 40px)}
-.xm-letter .stamp2{position:absolute;right:14px;top:18px;width:62px;height:72px;border:2px dashed #e8455a88;border-radius:4px;display:grid;place-items:center;align-content:center;gap:2px;
+.xm-letter .stamp2{position:relative;float:right;margin:-4px -4px 8px 12px;width:62px;height:72px;border:2px dashed #e8455a88;border-radius:4px;display:grid;place-items:center;align-content:center;gap:2px;
   font-family:var(--display);font-size:13px;color:var(--red);transform:rotate(6deg);background:#fff}
 .xm-letter .stamp2 svg{width:30px;height:30px}
-.xm-letter .dear{margin:0 76px 6px 0;font-family:var(--hand);font-size:25px;line-height:1.25;color:#c2264f}
+.xm-letter .dear{margin:0 0 6px 0;font-family:var(--hand);font-size:25px;line-height:1.25;color:#c2264f}
 .xm-letter p.l{margin:0 0 8px;font-size:15.5px;line-height:32px;text-wrap:pretty}
 .xm-letter .sign{margin:6px 0 0;text-align:right;font-family:var(--hand);font-size:21px;color:var(--ink)}
 .xm-letter .signature{display:block;width:150px;height:auto;margin:0 0 0 auto;color:#2f3d9c}
