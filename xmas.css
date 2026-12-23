@@ -57,7 +57,7 @@
 .motion-btn{border:1.5px solid #ffffff55;background:#ffffff14;color:#fff;border-radius:99px;padding:8px 14px;font-weight:600;font-size:13.5px}
 
 /* ---------- màn 2: cây thông ---------- */
-.tree-stage{position:relative;width:min(86vw,340px,calc((100svh - 360px) * 300 / 460));min-width:220px;aspect-ratio:300/460}
+.tree-stage{position:relative;width:min(86vw,340px,calc((100svh - 340px) * 300 / 500));min-width:240px;aspect-ratio:300/500}
 .tree-stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .tree-stage .star{fill:#6b5a35;transform-box:fill-box;transform-origin:center;transition:fill .6s}
 .tree-stage.done .star{fill:var(--gold);animation:starpulse 1.8s ease-in-out infinite;filter:drop-shadow(0 0 10px #ffd27a)}
@@ -66,7 +66,7 @@
 .tree-stage.done .bulb{fill:var(--gold);animation:blink 1.3s ease-in-out infinite}
 .tree-stage.done .bulb:nth-child(3n){fill:#ff8fb5;animation-delay:.4s}
 .tree-stage.done .bulb:nth-child(3n+1){fill:#9fe0ff;animation-delay:.8s}
-.orn{position:absolute;width:12.5%;aspect-ratio:1;margin:0;padding:0;border:0;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer;color:#fff;
+.orn{position:absolute;width:12%;aspect-ratio:1;margin:0;padding:0;border:0;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer;color:#fff;
   background:radial-gradient(circle at 32% 28%,#ffffffcc 0 6%,transparent 22%),radial-gradient(circle at 50% 60%,var(--c),var(--c2));
   box-shadow:0 6px 12px #0006;display:grid;place-items:center;transition:left .9s var(--ease),top .9s var(--ease),transform .4s}
 .orn::before{content:"";position:absolute;left:50%;top:-12%;width:26%;height:16%;margin-left:-13%;border-radius:3px 3px 1px 1px;background:linear-gradient(#f4d58a,#b88a2e)}
