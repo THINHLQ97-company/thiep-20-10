@@ -9,7 +9,7 @@ create table if not exists public.cards (
   title       text not null,
   for_name    text not null default 'Duyên',
   unlock_at   timestamptz not null,
-  content     jsonb not null default '{}'::jsonb,   -- { dear, letter[], sign, gifts[{title,note,theme}] }
+  content     jsonb not null default '{}'::jsonb,   -- { dear, letter[], sign, gifts[{title,note,theme}], music: đường dẫn file nhạc trong kho riêng tư "memories" }
   opened_at   timestamptz,
   gifts_added boolean not null default false,
   created_at  timestamptz not null default now()

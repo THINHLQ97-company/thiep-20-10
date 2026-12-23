@@ -13,11 +13,11 @@ window.XMAS = (() => {
   const BOW = '<svg viewBox="0 0 40 24" fill="currentColor"><path d="M20 22C12 6 2 4 2 12s10 8 18 10zM20 22c8-16 18-18 18-10s-10 8-18 10z"/><circle cx="20" cy="21" r="3"/></svg>';
   const GIFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M2 9h20M12 9v12M12 9C9 3 5 5 7 8M12 9c3-6 7-4 5-1"/></svg>';
   const CAPTION = {
-    chat: 'Ngày anh lấy hết can đảm nhắn tin cho em.',
+    chat: 'Ngày anh lấy hết can đảm nhắn tin cho vợ.',
     talk: 'Từ hôm đó, ngày nào cũng có chuyện để kể nhau nghe.',
-    date: 'Lần đầu đi chơi, anh nhớ hoài nụ cười của em.',
-    card: 'Tấm thiệp 20/10, cây cầu đầu tiên anh bắc sang em.',
-    heart: 'Ngày em gật đầu. Từ đó em là người yêu của anh.'
+    date: 'Lần đầu đi chơi, anh nhớ hoài nụ cười của vợ.',
+    card: 'Tấm thiệp 20/10, cây cầu đầu tiên anh bắc sang vợ.',
+    heart: 'Ngày vợ gật đầu làm người yêu của anh.'
   };
   const ORN_COLORS = [['#ff6b7f','#c22a45'],['#ffd27a','#c9922a'],['#7fd0ff','#2a78c2'],['#8ee0b5','#2a8e5c'],['#c9a7ff','#7a4ccf']];
   // chỗ treo trên cây (toạ độ trong khung 300×460), treo theo thứ tự này
@@ -25,7 +25,7 @@ window.XMAS = (() => {
   const TRAY = (i, n) => { const row = i < 6 ? 0 : 1, inRow = row ? n - 6 : Math.min(n, 6), k = row ? i - 6 : i; return [150 + (k - (inRow - 1) / 2) * 46, row ? 438 : 390]; };
   /* ---------- nhạc nền: "Jingle Bells" (James Lord Pierpont, 1857, phạm vi công cộng)
      phối lo-fi chill: chậm, swing, piano điện + hợp âm jazz, bass, trống lo-fi khẽ, tiếng đĩa than.
-     Tạo ngay trong trình duyệt. Nếu thiệp có content.music (link mp3) thì phát file đó thay. ---------- */
+     Tạo ngay trong trình duyệt. Nếu thiệp có content.music (file trong kho riêng tư) thì phát file đó thay. ---------- */
   const Music = (() => {
     let ctx, out, crackle, timer, on = false, u = 0, t0 = 0, noise, audio;
     const N = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -89,12 +89,15 @@ window.XMAS = (() => {
       const cg = ctx.createGain(); cg.gain.value = .5; crackle.connect(cf); cf.connect(cg); cg.connect(master); crackle.start();
     }
     return {
-      start(url){ try{
+      // chuẩn bị sẵn file nhạc (link ký từ kho riêng tư) trước khi người xem chạm
+      prepare(url){ if(!url) return; audio = new Audio(); audio.preload = 'auto'; audio.loop = true; audio.src = url; },
+      start(){ try{
         try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}   // iPhone: vẫn phát khi gạt im lặng
-        if(url){ if(!audio){ audio = new Audio(url); audio.loop = true; audio.volume = .7; } audio.play().catch(() => {}); on = true; return; }
+        if(audio){ audio.play().catch(() => {}); on = true; return; }
         if(!ctx) build(); ctx.resume(); if(on) return;
         u = 0; t0 = ctx.currentTime + .2; clearInterval(timer); timer = setInterval(tick, 120); on = true; }catch(e){} },
       stop(){ clearInterval(timer); on = false; try{ audio && audio.pause(); ctx && ctx.suspend(); }catch(e){} },
+      reset(){ this.stop(); if(audio){ audio.removeAttribute('src'); audio.load(); } audio = null; },
       get on(){ return on; }
     };
   })();
@@ -197,7 +200,7 @@ window.XMAS = (() => {
         cap:[it.note, m?.caption ? `Ảnh hôm đó: “${m.caption}”` : ''].filter(Boolean).join(' ') || 'Một điều trong checklist hai đứa đã cùng nhau làm.',
         meta:'Hai đứa đã làm ngày ' + fmt(it.done_at) };
     });
-    const sweater = { date:'2026-12-04', label:'04/12', title:'Chiếc áo len hồng', meta:'04/12/2026', cap:'Ngày anh tặng em chiếc áo len hồng. Sài Gòn chẳng lạnh bao giờ, nhưng anh vẫn muốn em lúc nào cũng thấy ấm.', icon:SWEATER, knit:true };
+    const sweater = { date:'2026-12-04', label:'04/12', title:'Chiếc áo len hồng', meta:'04/12/2026', cap:'Ngày anh tặng vợ chiếc áo len hồng. Sài Gòn chẳng lạnh bao giờ, nhưng anh vẫn muốn vợ lúc nào cũng thấy ấm.', icon:SWEATER, knit:true };
     const orns = [...[...ms, ...done].sort((a, b) => a.date.localeCompare(b.date)).slice(-11), sweater]
       .sort((a, b) => a.date.localeCompare(b.date)).map((o, i) => ({ ...o, col:ORN_COLORS[i % ORN_COLORS.length] }));
     const gifts = (c.gifts || []).slice(0, 3);
@@ -208,7 +211,7 @@ window.XMAS = (() => {
       <section class="xm-scene on" data-s="0">
         <p class="xm-kick">24 · 12 · ${new Date(card.unlock_at).getFullYear()}</p>
         <div class="xm-giftbig"><span class="gbox knit big" style="--rb:#ffffff"><span class="gb"></span><span class="gl"><span class="bow">${BOW}</span></span></span></div>
-        <h1 class="xm-h">Có một món quà Giáng Sinh cho em</h1>
+        <h1 class="xm-h">Có một món quà Giáng Sinh cho vợ</h1>
         <p class="xm-p">Bật âm lượng lên một chút xíu nhen.</p>
         <button class="xm-btn" type="button" id="xmStart">Mở quà</button>
       </section>
@@ -236,11 +239,11 @@ window.XMAS = (() => {
         <p class="xm-kick">THƯ GIÁNG SINH</p>
         <article class="xm-letter" id="xmLetter">
           <span class="stamp2">${SWEATER.replace('stroke="currentColor"','stroke="#e8455a"')}24.12</span>
-          <p class="dear">${esc(c.dear || 'Gửi em,')}</p>
+          <p class="dear">${esc(c.dear || 'Gửi vợ,')}</p>
           ${(c.letter || []).map(t => `<p class="l">${esc(t)}</p>`).join('')}
           <p class="sign">${esc(c.sign || '')}</p>${SIG}
         </article>
-        ${gifts.length ? `<h2 class="xm-h" style="font-size:22px;margin-top:10px">Dưới gốc cây còn ${gifts.length} hộp quà cho em</h2>
+        ${gifts.length ? `<h2 class="xm-h" style="font-size:22px;margin-top:10px">Dưới gốc cây còn ${gifts.length} hộp quà cho vợ</h2>
         <div class="gifts">${gifts.map((g, i) => `<button class="gbox${i === 2 ? ' knit' : ''}" type="button" data-g="${i}" style="--gc:${boxColors[i][0]};--rb:${boxColors[i][1]}" aria-label="Mở hộp quà ${i+1}">
           <span class="gb"></span><span class="gl"><span class="bow">${BOW}</span></span></button>`).join('')}</div>
         <div class="vouchers" id="xmV"></div>` : ''}
@@ -248,8 +251,11 @@ window.XMAS = (() => {
       </section>`;
     document.body.appendChild(x);
     requestAnimationFrame(() => x.classList.add('on'));
+    // content.music: đường dẫn file trong kho ảnh riêng tư (vd. nhac/giang-sinh.m4a) hoặc một link đầy đủ
+    Music.reset();
+    if(c.music){ if(/^https?:/.test(c.music)) Music.prepare(c.music); else API.urls([c.music]).then(u => { if(x.isConnected && u[c.music]) Music.prepare(u[c.music]); }).catch(() => {}); }
     const stopBg = snowBg(x.querySelector('.xm-bg'));
-    const close = () => { Music.stop(); stopBg(); removeEventListener('devicemotion', onMotion); x.classList.remove('on'); setTimeout(() => x.remove(), 600); };
+    const close = () => { Music.reset(); stopBg(); removeEventListener('devicemotion', onMotion); x.classList.remove('on'); setTimeout(() => x.remove(), 600); };
     x.querySelector('.xm-close').onclick = close;
     const go = n => { x.querySelectorAll('.xm-scene').forEach(s => s.classList.toggle('on', s.dataset.s == n)); x.querySelector(`[data-s="${n}"]`).scrollTop = 0; };
     x.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
@@ -268,9 +274,9 @@ window.XMAS = (() => {
     // Mặc định dùng cảm biến lắc. iPhone bắt phải xin quyền sau một lần chạm, nên xin ngay ở nút "Mở quà".
     const mobile = 'DeviceMotionEvent' in window;
     const music = x.querySelector('.xm-music');
-    music.onclick = () => { if(Music.on){ Music.stop(); music.classList.add('off'); music.setAttribute('aria-label', 'Bật nhạc'); } else { Music.start(card.content?.music); music.classList.remove('off'); music.setAttribute('aria-label', 'Tắt nhạc'); } };
+    music.onclick = () => { if(Music.on){ Music.stop(); music.classList.add('off'); music.setAttribute('aria-label', 'Bật nhạc'); } else { Music.start(); music.classList.remove('off'); music.setAttribute('aria-label', 'Tắt nhạc'); } };
     x.querySelector('#xmStart').onclick = async () => {
-      Music.start(card.content?.music); music.hidden = false;
+      Music.start(); music.hidden = false;
       if(mobile){
         let ok = true;
         if(typeof DeviceMotionEvent.requestPermission === 'function'){ try{ ok = await DeviceMotionEvent.requestPermission() === 'granted'; }catch(err){ ok = false; } }
@@ -278,7 +284,7 @@ window.XMAS = (() => {
       }
       go(1);
     };
-    setTimeout(() => { if(!lit && x.isConnected){ const m = x.querySelector('#xmMotion'); const b = document.createElement('button'); b.className = 'motion-btn'; b.type = 'button'; b.textContent = 'Thả tuyết giúp em';
+    setTimeout(() => { if(!lit && x.isConnected){ const m = x.querySelector('#xmMotion'); const b = document.createElement('button'); b.className = 'motion-btn'; b.type = 'button'; b.textContent = 'Thả tuyết giúp vợ';
       b.onclick = () => { let n = 0; const t = setInterval(() => { add(240, 2.2); if(++n > 5) clearInterval(t); }, 260); }; m.appendChild(b); } }, 9000);
 
     /* màn 2: treo quả châu */
