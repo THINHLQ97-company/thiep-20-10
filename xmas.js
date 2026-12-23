@@ -178,15 +178,14 @@ window.XMAS = (() => {
         <p class="xm-kick">24 · 12 · ${new Date(card.unlock_at).getFullYear()}</p>
         <div class="xm-giftbig"><span class="gbox knit big" style="--rb:#ffffff"><span class="gb"></span><span class="gl"><span class="bow">${BOW}</span></span></span></div>
         <h1 class="xm-h">Có một món quà Giáng Sinh cho em</h1>
-        <p class="xm-p">Bật âm lượng lên một chút nha. Lát nữa em lắc nhẹ điện thoại nhé.</p>
+        <p class="xm-p">Bật âm lượng lên một chút nha em.</p>
         <button class="xm-btn" type="button" id="xmStart">Mở quà</button>
       </section>
       <section class="xm-scene" data-s="1">
         <p class="xm-kick">24 · 12 · ${new Date(card.unlock_at).getFullYear()}</p>
         <h1 class="xm-h">Giáng Sinh đầu tiên của hai đứa</h1>
         <div class="globe" id="xmGlobe"><div class="glass">${globeSVG()}<canvas></canvas></div><div class="base"><span class="plate">Sài Gòn · 24.12</span></div></div>
-        <p class="xm-hint" id="xmHint"><i></i><span id="xmHintT">Lắc nhẹ điện thoại để tuyết bay</span></p>
-        <p class="xm-sub" id="xmSub">Không lắc được thì lấy ngón tay khuấy quả cầu cũng được</p>
+        <p class="xm-hint" id="xmHint"><i></i>Lắc điện thoại hoặc chạm vào quả cầu để tuyết bay</p>
         <div id="xmMotion"></div>
         <div id="xmS1Next" hidden style="display:grid;gap:14px;justify-items:center">
           <p class="xm-p xm-fade">Sài Gòn chẳng bao giờ có tuyết. Nhưng anh mong tấm lòng mình dành cho nhau sẽ luôn trong trẻo như tuyết trắng, và ấm áp như Giáng Sinh đầu tiên này.</p>
@@ -227,18 +226,16 @@ window.XMAS = (() => {
     /* màn 1: khuấy hoặc lắc cho tuyết bay, đủ thì thành phố sáng đèn */
     const globe = x.querySelector('#xmGlobe'), snow = globeSnow(globe.querySelector('canvas'));
     let energy = 0, lit = false, drag = null;
-    const add = (e, power) => { snow.kick(power); if(lit) return; energy += e; if(energy > 1100){ lit = true; globe.classList.add('lit'); x.querySelector('#xmHint').hidden = true; x.querySelector('#xmSub').hidden = true; x.querySelector('#xmMotion').hidden = true;
+    const add = (e, power) => { snow.kick(power); if(lit) return; energy += e; if(energy > 1100){ lit = true; globe.classList.add('lit'); x.querySelector('#xmHint').hidden = true; x.querySelector('#xmMotion').hidden = true;
       FX.burst(innerWidth/2, innerHeight*.4, 50); setTimeout(() => { x.querySelector('#xmS1Next').hidden = false; }, 900); } };
-    globe.addEventListener('pointerdown', e => { drag = { x:e.clientX, y:e.clientY }; globe.setPointerCapture(e.pointerId); add(60, 1); });
+    globe.addEventListener('pointerdown', e => { drag = { x:e.clientX, y:e.clientY }; globe.setPointerCapture(e.pointerId); add(240, 2.2); });
     globe.addEventListener('pointermove', e => { if(!drag) return; const d = Math.hypot(e.clientX - drag.x, e.clientY - drag.y); drag = { x:e.clientX, y:e.clientY }; if(d > 2) add(d, Math.min(2.5, d / 18)); });
     globe.addEventListener('pointerup', () => drag = null); globe.addEventListener('pointercancel', () => drag = null);
     let lastShake = 0;
     function onMotion(ev){ const a = ev.accelerationIncludingGravity || ev.acceleration; if(!a) return; const m = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
       const now = performance.now(); if(Math.abs(m - 9.8) > 4.5 && now - lastShake > 150){ lastShake = now; add(260, 2.4); } }
     // Mặc định dùng cảm biến lắc. iPhone bắt phải xin quyền sau một lần chạm, nên xin ngay ở nút "Mở quà".
-    const mobile = matchMedia('(pointer: coarse)').matches && 'DeviceMotionEvent' in window;
-    const hintT = x.querySelector('#xmHintT'), sub = x.querySelector('#xmSub');
-    if(!mobile){ hintT.textContent = 'Lấy chuột khuấy quả cầu để tuyết bay'; sub.hidden = true; }
+    const mobile = 'DeviceMotionEvent' in window;
     const music = x.querySelector('.xm-music');
     music.onclick = () => { if(Music.on){ Music.stop(); music.classList.add('off'); music.setAttribute('aria-label', 'Bật nhạc'); } else { Music.start(); music.classList.remove('off'); music.setAttribute('aria-label', 'Tắt nhạc'); } };
     x.querySelector('#xmStart').onclick = async () => {
@@ -247,7 +244,6 @@ window.XMAS = (() => {
         let ok = true;
         if(typeof DeviceMotionEvent.requestPermission === 'function'){ try{ ok = await DeviceMotionEvent.requestPermission() === 'granted'; }catch(err){ ok = false; } }
         if(ok) addEventListener('devicemotion', onMotion);
-        else { hintT.textContent = 'Lấy ngón tay khuấy quả cầu để tuyết bay'; sub.hidden = true; }
       }
       go(1);
     };
